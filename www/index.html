@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>قائمة العملاء</title>
+<style>
+:root{--bg:#f1f3f8;--card:#fff;--text:#1b1b1f;--muted:#6f7279;--chip:#d8e2ff;--chipText:#001a41;--primary:#2b5ca8;--line:#d9dce3;--red:#ba1a1a;--fab:#d8e2ff;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#121316;--card:#1b1c20;--text:#e3e2e6;--muted:#9a9da5;--chip:#2b4678;--chipText:#d8e2ff;--primary:#aac7ff;--line:#3a3c42;--red:#ffb4ab;--fab:#2b4678}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font-family:Roboto,system-ui,"Segoe UI",Tahoma,Arial,sans-serif;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+.app{max-width:520px;margin:0 auto;padding:12px 16px 110px}
+header{position:relative;text-align:center;font-size:22px;font-weight:600;padding:16px 0}
+#bk{position:absolute;left:0;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:0;background:var(--chip);color:var(--chipText);font-size:18px}
+.search{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:28px;padding:0 18px;height:54px}
+.search input{flex:1;border:0;background:none;color:var(--text);font-size:16px;outline:none;height:100%}
+.chips{display:flex;gap:8px;margin:16px 0 8px}
+.chip{background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:10px 16px;font-size:15px}
+.chip.on{background:var(--chip);color:var(--chipText);border-color:transparent}
+.count{color:var(--muted);font-size:14px;margin:10px 4px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px 22px;margin-bottom:14px;line-height:1.9;font-size:16px;position:relative}
+.item h3{margin:0 0 4px;font-size:20px}
+.item .n{direction:ltr;unicode-bidi:embed;display:inline-block}
+.item .lab{color:var(--muted)}
+.item.called{background:#d6f3dc;border-color:#43a85a}
+.item.called .lab{color:#2f6b3d}
+.item.called h3{color:#14532d}
+.acts{display:flex;gap:8px;margin-top:12px}
+.cbtn{flex:1;text-align:center;text-decoration:none;font:inherit;font-size:15px;font-weight:500;border:0;border-radius:20px;padding:11px 8px;background:var(--chip);color:var(--chipText);cursor:pointer}
+.item.called .cbtn{background:#43a85a;color:#fff}
+@media (prefers-color-scheme:dark){.item.called{background:#1e3f29;border-color:#3f9a55}.item.called .lab{color:#9ad3a8}.item.called h3{color:#c9f2d3}}
+.empty{text-align:center;color:var(--muted);padding:40px 0}
+.fab{position:fixed;left:max(16px,calc(50% - 244px));bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--fab);color:var(--chipText);border:0;border-radius:18px;padding:0 22px;height:60px;font-size:16px;font-weight:500;box-shadow:0 4px 12px rgba(0,0,0,.25);display:flex;align-items:center;gap:10px}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:5}
+.sheet-bg.show{display:flex}
+.sheet{background:var(--card);width:100%;max-width:520px;max-height:92%;overflow:auto;border-radius:28px 28px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom,0px))}
+.sheet h2{margin:0 0 8px;font-size:20px}
+.f{margin-top:14px}
+.f label{display:block;font-size:13px;color:var(--muted);margin-bottom:5px}
+.f input{width:100%;height:52px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--text);font-size:16px;padding:0 14px}
+.f input:focus{outline:2px solid var(--primary);border-color:transparent}
+.f input.bad{border-color:var(--red)}
+.f .e{color:var(--red);font-size:12px;margin-top:4px}
+.ltr{direction:ltr;text-align:right}
+.btns{display:flex;gap:10px;margin-top:20px}
+.btns button{flex:1;height:50px;border-radius:25px;border:0;font-size:16px;font-weight:500}
+.b1{background:var(--primary);color:var(--bg)}
+.b2{background:var(--chip);color:var(--chipText)}
+.b3{background:none;color:var(--red);border:1px solid var(--red)!important}
+.note{font-size:12px;color:var(--muted);text-align:center;margin-top:6px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header><span>قائمة العملاء</span><button id="bk" aria-label="نسخ احتياطي">💾</button></header>
+  <div class="search"><span>🔍</span><input id="q" placeholder="بحث بالاسم، الهاتف، أو الرقم"></div>
+  <div class="count" id="count"></div>
+  <div id="list"></div>
+  <div class="note" id="mode"></div>
+</div>
+<button class="fab" id="add">👤+ إضافة عميل</button>
+
+<div class="sheet-bg" id="bg">
+  <div class="sheet">
+    <h2 id="title">إضافة عميل</h2>
+    <div class="f"><label>الاسم واللقب</label><input id="name" autocomplete="name"><div class="e" data-e="name"></div></div>
+    <div class="f"><label>رقم التعريف الوطني (18 رقم)</label><input id="nin" class="ltr" inputmode="numeric" maxlength="18"><div class="e" data-e="nin"></div></div>
+    <div class="f"><label>رقم التسجيل في ANEM</label><input id="anem" class="ltr" inputmode="numeric" maxlength="20"><div class="e" data-e="anem"></div></div>
+    <div class="f"><label>رقم الهاتف</label><input id="tel" class="ltr" type="tel" inputmode="tel" maxlength="10" placeholder="05 / 06 / 07 ..."><div class="e" data-e="tel"></div></div>
+    <div class="f"><label>رقم الحساب البريدي (CCP)</label><input id="ccp" class="ltr" inputmode="numeric" maxlength="12"><div class="e" data-e="ccp"></div></div>
+    <div class="btns"><button class="b2" id="cancel">إلغاء</button><button class="b1" id="save">حفظ</button></div>
+    <div class="btns" id="delRow" style="display:none"><button class="b3" id="del">حذف العميل</button></div>
+  </div>
+</div>
+
+<div class="sheet-bg" id="bg2">
+  <div class="sheet">
+    <h2>النسخ الاحتياطي</h2>
+    <div class="note" style="text-align:right;font-size:14px">احفظ نسخة من بياناتك في ملف، ثم أعدها عند تغيير الهاتف أو إعادة تثبيت التطبيق.</div>
+    <div class="btns"><button class="b1" id="exp">تصدير نسخة</button><button class="b2" id="imp">استيراد نسخة</button></div>
+    <div class="btns"><button class="b2" id="bkClose">إغلاق</button></div>
+    <input type="file" id="file" hidden>
+  </div>
+</div>
+
+<script type="module">
+const $ = id => document.getElementById(id);
+const KEY = "clients_v1";
+let store;
+
+// التخزين المحلي على الهاتف
+function initStore(){
+  let arr=[], cb=()=>{};
+  try{ arr=JSON.parse(localStorage.getItem(KEY)||"[]"); }catch(e){ arr=[]; }
+  const push=()=>{
+    try{ localStorage.setItem(KEY,JSON.stringify(arr)); }
+    catch(e){ alert("تعذر حفظ البيانات على الهاتف"); }
+    cb(arr.slice());
+  };
+  try{ navigator.storage && navigator.storage.persist && navigator.storage.persist(); }catch(e){}
+  $("mode").textContent = "البيانات محفوظة على هذا الهاتف فقط";
+  return {
+    subscribe(f){ cb=f; cb(arr.slice()); },
+    all:() => arr.slice(),
+    addMany:async list => { const t=Date.now(); arr=[...list.map((r,i)=>({...r,id:t+"-"+i,createdAt:t-i})),...arr]; push(); },
+    add:async r => { arr.unshift({...r,id:String(Date.now()),createdAt:Date.now()}); push(); },
+    update:async (id,r) => { arr=arr.map(x=>x.id===id?{...x,...r}:x); push(); },
+    remove:async id => { arr=arr.filter(x=>x.id!==id); push(); }
+  };
+}
+
+let data=[], editId=null;
+const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function render(){
+  const q=$("q").value.trim().toLowerCase();
+  const rows=data.filter(r=>!q||[r.name,r.nin,r.anem,r.tel,r.ccp].join(" ").toLowerCase().includes(q));
+  $("count").textContent="العدد الكلي: "+rows.length;
+  $("list").innerHTML = rows.length ? rows.map(r=>`
+    <div class="item${r.called?' called':''}" data-id="${r.id}">
+      <h3>${esc(r.name)}</h3>
+      <div><span class="lab">رقم التعريف الوطني:</span> <span class="n">${esc(r.nin)}</span></div>
+      <div><span class="lab">رقم ANEM:</span> <span class="n">${esc(r.anem)}</span></div>
+      <div><span class="lab">الهاتف:</span> <span class="n">${esc(r.tel)}</span></div>
+      <div><span class="lab">الحساب البريدي:</span> <span class="n">${esc(r.ccp)}</span></div>
+      <div class="acts">
+        <a class="cbtn" href="tel:${esc(r.tel)}" data-call="${r.id}">📞 ${r.called?"اتصال (تم الاتصال)":"اتصال"}</a>
+      </div>
+    </div>`).join("") : '<div class="empty">لا توجد بيانات</div>';
+}
+$("q").addEventListener("input",render);
+$("list").addEventListener("click",e=>{
+  const call=e.target.closest("[data-call]");
+  if(call){ const id=call.dataset.call; setTimeout(()=>store.update(id,{called:true}),400); return; }
+  const it=e.target.closest(".item"); if(it) openSheet(it.dataset.id);
+});
+
+const F=["name","nin","anem","tel","ccp"];
+const rules={
+  name:v=>v.trim().split(/\s+/).filter(Boolean).length>=2||"أدخل الاسم واللقب معًا",
+  nin:v=>/^\d{18}$/.test(v)||"رقم التعريف الوطني يتكون من 18 رقم",
+  anem:v=>/^\d{5,20}$/.test(v)||"أدخل رقم ANEM (أرقام فقط)",
+  tel:v=>/^0[567]\d{8}$/.test(v)||"رقم هاتف غير صحيح",
+  ccp:v=>/^\d{10,12}$/.test(v)||"رقم الحساب البريدي غير صحيح (10 إلى 12 رقم)"
+};
+["nin","anem","tel","ccp"].forEach(id=>$(id).addEventListener("input",e=>{
+  e.target.value=e.target.value.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\D/g,"");
+}));
+function check(id){
+  const r=rules[id]($(id).value), bad=r!==true;
+  $(id).classList.toggle("bad",bad);
+  document.querySelector(`[data-e="${id}"]`).textContent=bad?r:"";
+  return !bad;
+}
+F.forEach(id=>$(id).addEventListener("blur",()=>check(id)));
+
+function openSheet(id){
+  editId=id||null;
+  const r=data.find(x=>x.id===id)||{};
+  F.forEach(k=>{ $(k).value=r[k]||""; $(k).classList.remove("bad"); document.querySelector(`[data-e="${k}"]`).textContent=""; });
+  $("title").textContent=id?"تعديل البيانات":"إضافة عميل";
+  $("delRow").style.display=id?"flex":"none";
+  $("bg").classList.add("show");
+}
+const closeSheet=()=>$("bg").classList.remove("show");
+$("add").onclick=()=>openSheet();
+$("cancel").onclick=closeSheet;
+$("bg").addEventListener("click",e=>{ if(e.target===$("bg")) closeSheet(); });
+
+$("save").onclick=async()=>{
+  if(!F.map(check).every(Boolean)) return;
+  const r={}; F.forEach(k=>r[k]=$(k).value.trim());
+  $("save").disabled=true;
+  try{ editId ? await store.update(editId,r) : await store.add(r); closeSheet(); }
+  catch(e){ alert("تعذر الحفظ: "+e.message); }
+  $("save").disabled=false;
+};
+$("del").onclick=async()=>{
+  if(!confirm("هل تريد حذف هذا العميل؟")) return;
+  try{ await store.remove(editId); closeSheet(); }catch(e){ alert("تعذر الحذف: "+e.message); }
+};
+
+store = initStore();
+
+// ===== النسخ الاحتياطي =====
+const closeBk=()=>$("bg2").classList.remove("show");
+$("bk").onclick=()=>$("bg2").classList.add("show");
+$("bkClose").onclick=closeBk;
+$("bg2").addEventListener("click",e=>{ if(e.target===$("bg2")) closeBk(); });
+$("exp").onclick=async()=>{
+  const json=JSON.stringify({app:"clients",version:1,exportedAt:new Date().toISOString(),records:store.all()},null,2);
+  const name="clients-backup-"+new Date().toISOString().slice(0,10)+".json";
+  const P=window.Capacitor&&window.Capacitor.Plugins;
+  try{
+    if(P&&P.Filesystem&&P.Share){
+      const r=await P.Filesystem.writeFile({path:name,data:json,directory:"CACHE",encoding:"utf8"});
+      await P.Share.share({title:name,files:[r.uri]});
+    }else{
+      const a=document.createElement("a");
+      a.href=URL.createObjectURL(new Blob([json],{type:"application/json"}));
+      a.download=name; document.body.appendChild(a); a.click(); a.remove();
+    }
+  }catch(e){
+    if(/cancel/i.test((e&&e.message)||"")) return;
+    try{ await navigator.clipboard.writeText(json); alert("تعذر إنشاء الملف، تم نسخ البيانات كنص إلى الحافظة"); }
+    catch(_){ alert("تعذر التصدير"); }
+  }
+};
+$("imp").onclick=()=>$("file").click();
+$("file").onchange=async e=>{
+  const f=e.target.files[0]; e.target.value=""; if(!f) return;
+  try{
+    const j=JSON.parse(await f.text());
+    const list=Array.isArray(j)?j:j.records;
+    if(!Array.isArray(list)) throw new Error("bad");
+    const have=new Set(store.all().map(r=>r.nin));
+    const add=[];
+    for(const r of list){
+      if(r&&F.every(k=>typeof r[k]==="string"&&rules[k](r[k])===true)&&!have.has(r.nin)){
+        have.add(r.nin);
+        add.push({name:r.name,nin:r.nin,anem:r.anem,tel:r.tel,ccp:r.ccp,called:r.called===true});
+      }
+    }
+    if(add.length) await store.addMany(add);
+    alert("تم استيراد "+add.length+" سجل جديد"+(list.length-add.length?" (تم تجاهل "+(list.length-add.length)+" مكرر أو غير صالح)":""));
+    closeBk();
+  }catch(_){ alert("الملف غير صالح"); }
+};
+store.subscribe(rows=>{ data=rows; render(); });
+</script>
+</body>
+</html>
