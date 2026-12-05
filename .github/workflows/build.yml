@@ -16,6 +16,8 @@ jobs:
           java-version: 17
       - run: npm install
       - run: npx cap add android
+      - run: |
+          sed -i 's#<application#<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application#' android/app/src/main/AndroidManifest.xml
       - run: npx cap sync android
       - run: chmod +x gradlew && ./gradlew assembleDebug
         working-directory: android
