@@ -33,6 +33,10 @@ header{position:relative;text-align:center;font-size:22px;font-weight:600;paddin
 .exp{color:var(--red);font-weight:600}
 .chk{display:flex;align-items:center;gap:12px;margin-top:18px;font-size:16px}
 .chk input{width:22px;height:22px;accent-color:var(--primary)}
+.f select{width:100%;height:52px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--text);font-size:16px;padding:0 14px}
+.f select.bad{border-color:var(--red)}
+.f select:focus{outline:2px solid var(--primary);border-color:transparent}
+.chips .chip{flex:1;font:inherit;font-size:15px;cursor:pointer}
 .empty{text-align:center;color:var(--muted);padding:40px 0}
 .fab{position:fixed;left:max(16px,calc(50% - 244px));bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--fab);color:var(--chipText);border:0;border-radius:18px;padding:0 22px;height:60px;font-size:16px;font-weight:500;box-shadow:0 4px 12px rgba(0,0,0,.25);display:flex;align-items:center;gap:10px}
 .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:5}
@@ -58,6 +62,7 @@ header{position:relative;text-align:center;font-size:22px;font-weight:600;paddin
 <div class="app">
   <header><span>قائمة العملاء</span><button id="bk" aria-label="نسخ احتياطي">💾</button></header>
   <div class="search"><span>🔍</span><input id="q" placeholder="بحث بالاسم، الهاتف، أو الرقم"></div>
+  <div class="chips" id="chips"><button class="chip on" data-f="all">الكل</button><button class="chip" data-f="renew">التجديد</button><button class="chip" data-f="new">التسجيل</button></div>
   <div class="count" id="count"></div>
   <div id="list"></div>
   <div class="note" id="mode"></div>
@@ -73,6 +78,7 @@ header{position:relative;text-align:center;font-size:22px;font-weight:600;paddin
     <div class="f"><label>رقم الهاتف</label><input id="tel" class="ltr" type="tel" inputmode="tel" maxlength="10" placeholder="05 / 06 / 07 ..."><div class="e" data-e="tel"></div></div>
     <div class="f"><label>رقم الحساب البريدي (CCP)</label><input id="ccp" class="ltr" inputmode="numeric" maxlength="12"><div class="e" data-e="ccp"></div></div>
     <div class="f"><label>تاريخ الانتهاء</label><input id="end" class="ltr" type="date"><div class="e" data-e="end"></div></div>
+    <div class="f"><label>منحة البطالة</label><select id="grant"><option value="">اختر الحالة...</option><option value="renew">مسجل في المنحة (يريد التجديد)</option><option value="new">غير مسجل (يريد التسجيل فيها)</option></select><div class="e" data-e="grant"></div></div>
     <label class="chk"><input type="checkbox" id="alert"><span>نبّهني قبل انتهاء التاريخ بـ 20 يومًا</span></label>
     <label class="chk"><input type="checkbox" id="called"><span>تم الاتصال بالعميل فعليًا</span></label>
     <div class="btns"><button class="b2" id="cancel">إلغاء</button><button class="b1" id="save">حفظ</button></div>
@@ -116,13 +122,13 @@ function initStore(){
   };
 }
 
-let data=[], editId=null;
+let data=[], editId=null, filt="all";
 const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
 function render(){
   const q=$("q").value.trim().toLowerCase();
   const today=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
-  const rows=data.filter(r=>!q||[r.name,r.nin,r.anem,r.tel,r.ccp,r.end].join(" ").toLowerCase().includes(q));
+  const rows=data.filter(r=>(filt==="all"||r.grant===filt)&&(!q||[r.name,r.nin,r.anem,r.tel,r.ccp,r.end].join(" ").toLowerCase().includes(q)));
   $("count").textContent="العدد الكلي: "+rows.length;
   $("list").innerHTML = rows.length ? rows.map(r=>`
     <div class="item${r.called?' called':''}" data-id="${r.id}">
@@ -131,6 +137,7 @@ function render(){
       <div><span class="lab">رقم ANEM:</span> <span class="n">${esc(r.anem)}</span></div>
       <div><span class="lab">الهاتف:</span> <span class="n">${esc(r.tel)}</span></div>
       <div><span class="lab">الحساب البريدي:</span> <span class="n">${esc(r.ccp)}</span></div>
+      <div><span class="lab">منحة البطالة:</span> <span>${r.grant==="renew"?"مسجل (تجديد)":r.grant==="new"?"غير مسجل (تسجيل)":"—"}</span></div>
       <div><span class="lab">تاريخ الانتهاء:</span> <span class="n${r.end&&r.end<today?' exp':''}">${esc(r.end||"—")}</span>${r.end&&r.end<today?' <span class="exp">(منتهي)</span>':''}${r.alert?' <span title="تنبيه مفعّل">🔔</span>':''}</div>
       <div class="acts">
         <a class="cbtn" href="tel:${esc(r.tel)}" data-call="${r.id}">📞 ${r.called?"اتصال (تم الاتصال)":"اتصال"}</a>
@@ -138,20 +145,27 @@ function render(){
     </div>`).join("") : '<div class="empty">لا توجد بيانات</div>';
 }
 $("q").addEventListener("input",render);
+$("chips").addEventListener("click",e=>{
+  const b=e.target.closest("[data-f]"); if(!b) return;
+  filt=b.dataset.f;
+  [...$("chips").children].forEach(c=>c.classList.toggle("on",c===b));
+  render();
+});
 $("list").addEventListener("click",e=>{
   const call=e.target.closest("[data-call]");
   if(call){ const id=call.dataset.call; return; }
   const it=e.target.closest(".item"); if(it) openSheet(it.dataset.id);
 });
 
-const F=["name","nin","anem","tel","ccp","end"];
+const F=["name","nin","anem","tel","ccp","end","grant"];
 const rules={
   name:v=>v.trim().split(/\s+/).filter(Boolean).length>=2||"أدخل الاسم واللقب معًا",
   nin:v=>/^\d{18}$/.test(v)||"رقم التعريف الوطني يتكون من 18 رقم",
   anem:v=>/^\d{5,20}$/.test(v)||"أدخل رقم ANEM (أرقام فقط)",
   tel:v=>/^0[567]\d{8}$/.test(v)||"رقم هاتف غير صحيح",
   ccp:v=>/^\d{10,12}$/.test(v)||"رقم الحساب البريدي غير صحيح (10 إلى 12 رقم)",
-  end:v=>/^\d{4}-\d{2}-\d{2}$/.test(v)||"أدخل تاريخ الانتهاء"
+  end:v=>/^\d{4}-\d{2}-\d{2}$/.test(v)||"أدخل تاريخ الانتهاء",
+  grant:v=>v==="renew"||v==="new"||"اختر حالة منحة البطالة"
 };
 ["nin","anem","tel","ccp"].forEach(id=>$(id).addEventListener("input",e=>{
   e.target.value=e.target.value.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\D/g,"");
@@ -230,9 +244,9 @@ $("file").onchange=async e=>{
     const have=new Set(store.all().map(r=>r.nin));
     const add=[];
     for(const r of list){
-      if(r&&F.filter(k=>k!=="end").every(k=>typeof r[k]==="string"&&rules[k](r[k])===true)&&(!r.end||rules.end(r.end)===true)&&!have.has(r.nin)){
+      if(r&&F.filter(k=>k!=="end"&&k!=="grant").every(k=>typeof r[k]==="string"&&rules[k](r[k])===true)&&(!r.end||rules.end(r.end)===true)&&(!r.grant||rules.grant(r.grant)===true)&&!have.has(r.nin)){
         have.add(r.nin);
-        add.push({name:r.name,nin:r.nin,anem:r.anem,tel:r.tel,ccp:r.ccp,end:r.end||"",alert:r.alert===true,called:r.called===true});
+        add.push({name:r.name,nin:r.nin,anem:r.anem,tel:r.tel,ccp:r.ccp,end:r.end||"",grant:r.grant||"",alert:r.alert===true,called:r.called===true});
       }
     }
     if(add.length) await store.addMany(add);
