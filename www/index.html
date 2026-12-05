@@ -30,6 +30,9 @@ header{position:relative;text-align:center;font-size:22px;font-weight:600;paddin
 .cbtn{flex:1;text-align:center;text-decoration:none;font:inherit;font-size:15px;font-weight:500;border:0;border-radius:20px;padding:11px 8px;background:var(--chip);color:var(--chipText);cursor:pointer}
 .item.called .cbtn{background:#43a85a;color:#fff}
 @media (prefers-color-scheme:dark){.item.called{background:#1e3f29;border-color:#3f9a55}.item.called .lab{color:#9ad3a8}.item.called h3{color:#c9f2d3}}
+.exp{color:var(--red);font-weight:600}
+.chk{display:flex;align-items:center;gap:12px;margin-top:18px;font-size:16px}
+.chk input{width:22px;height:22px;accent-color:var(--primary)}
 .empty{text-align:center;color:var(--muted);padding:40px 0}
 .fab{position:fixed;left:max(16px,calc(50% - 244px));bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--fab);color:var(--chipText);border:0;border-radius:18px;padding:0 22px;height:60px;font-size:16px;font-weight:500;box-shadow:0 4px 12px rgba(0,0,0,.25);display:flex;align-items:center;gap:10px}
 .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:5}
@@ -69,6 +72,9 @@ header{position:relative;text-align:center;font-size:22px;font-weight:600;paddin
     <div class="f"><label>رقم التسجيل في ANEM</label><input id="anem" class="ltr" inputmode="numeric" maxlength="20"><div class="e" data-e="anem"></div></div>
     <div class="f"><label>رقم الهاتف</label><input id="tel" class="ltr" type="tel" inputmode="tel" maxlength="10" placeholder="05 / 06 / 07 ..."><div class="e" data-e="tel"></div></div>
     <div class="f"><label>رقم الحساب البريدي (CCP)</label><input id="ccp" class="ltr" inputmode="numeric" maxlength="12"><div class="e" data-e="ccp"></div></div>
+    <div class="f"><label>تاريخ الانتهاء</label><input id="end" class="ltr" type="date"><div class="e" data-e="end"></div></div>
+    <label class="chk"><input type="checkbox" id="alert"><span>نبّهني قبل انتهاء التاريخ بـ 20 يومًا</span></label>
+    <label class="chk"><input type="checkbox" id="called"><span>تم الاتصال بالعميل فعليًا</span></label>
     <div class="btns"><button class="b2" id="cancel">إلغاء</button><button class="b1" id="save">حفظ</button></div>
     <div class="btns" id="delRow" style="display:none"><button class="b3" id="del">حذف العميل</button></div>
   </div>
@@ -115,7 +121,8 @@ const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 
 function render(){
   const q=$("q").value.trim().toLowerCase();
-  const rows=data.filter(r=>!q||[r.name,r.nin,r.anem,r.tel,r.ccp].join(" ").toLowerCase().includes(q));
+  const today=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+  const rows=data.filter(r=>!q||[r.name,r.nin,r.anem,r.tel,r.ccp,r.end].join(" ").toLowerCase().includes(q));
   $("count").textContent="العدد الكلي: "+rows.length;
   $("list").innerHTML = rows.length ? rows.map(r=>`
     <div class="item${r.called?' called':''}" data-id="${r.id}">
@@ -124,6 +131,7 @@ function render(){
       <div><span class="lab">رقم ANEM:</span> <span class="n">${esc(r.anem)}</span></div>
       <div><span class="lab">الهاتف:</span> <span class="n">${esc(r.tel)}</span></div>
       <div><span class="lab">الحساب البريدي:</span> <span class="n">${esc(r.ccp)}</span></div>
+      <div><span class="lab">تاريخ الانتهاء:</span> <span class="n${r.end&&r.end<today?' exp':''}">${esc(r.end||"—")}</span>${r.end&&r.end<today?' <span class="exp">(منتهي)</span>':''}${r.alert?' <span title="تنبيه مفعّل">🔔</span>':''}</div>
       <div class="acts">
         <a class="cbtn" href="tel:${esc(r.tel)}" data-call="${r.id}">📞 ${r.called?"اتصال (تم الاتصال)":"اتصال"}</a>
       </div>
@@ -132,17 +140,18 @@ function render(){
 $("q").addEventListener("input",render);
 $("list").addEventListener("click",e=>{
   const call=e.target.closest("[data-call]");
-  if(call){ const id=call.dataset.call; setTimeout(()=>store.update(id,{called:true}),400); return; }
+  if(call){ const id=call.dataset.call; return; }
   const it=e.target.closest(".item"); if(it) openSheet(it.dataset.id);
 });
 
-const F=["name","nin","anem","tel","ccp"];
+const F=["name","nin","anem","tel","ccp","end"];
 const rules={
   name:v=>v.trim().split(/\s+/).filter(Boolean).length>=2||"أدخل الاسم واللقب معًا",
   nin:v=>/^\d{18}$/.test(v)||"رقم التعريف الوطني يتكون من 18 رقم",
   anem:v=>/^\d{5,20}$/.test(v)||"أدخل رقم ANEM (أرقام فقط)",
   tel:v=>/^0[567]\d{8}$/.test(v)||"رقم هاتف غير صحيح",
-  ccp:v=>/^\d{10,12}$/.test(v)||"رقم الحساب البريدي غير صحيح (10 إلى 12 رقم)"
+  ccp:v=>/^\d{10,12}$/.test(v)||"رقم الحساب البريدي غير صحيح (10 إلى 12 رقم)",
+  end:v=>/^\d{4}-\d{2}-\d{2}$/.test(v)||"أدخل تاريخ الانتهاء"
 };
 ["nin","anem","tel","ccp"].forEach(id=>$(id).addEventListener("input",e=>{
   e.target.value=e.target.value.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\D/g,"");
@@ -159,6 +168,8 @@ function openSheet(id){
   editId=id||null;
   const r=data.find(x=>x.id===id)||{};
   F.forEach(k=>{ $(k).value=r[k]||""; $(k).classList.remove("bad"); document.querySelector(`[data-e="${k}"]`).textContent=""; });
+  $("alert").checked=!!r.alert;
+  $("called").checked=!!r.called;
   $("title").textContent=id?"تعديل البيانات":"إضافة عميل";
   $("delRow").style.display=id?"flex":"none";
   $("bg").classList.add("show");
@@ -171,6 +182,8 @@ $("bg").addEventListener("click",e=>{ if(e.target===$("bg")) closeSheet(); });
 $("save").onclick=async()=>{
   if(!F.map(check).every(Boolean)) return;
   const r={}; F.forEach(k=>r[k]=$(k).value.trim());
+  r.alert=$("alert").checked; r.called=$("called").checked; r.warned=false; r.sched="";
+  if(r.alert) await askPerm();
   $("save").disabled=true;
   try{ editId ? await store.update(editId,r) : await store.add(r); closeSheet(); }
   catch(e){ alert("تعذر الحفظ: "+e.message); }
@@ -217,9 +230,9 @@ $("file").onchange=async e=>{
     const have=new Set(store.all().map(r=>r.nin));
     const add=[];
     for(const r of list){
-      if(r&&F.every(k=>typeof r[k]==="string"&&rules[k](r[k])===true)&&!have.has(r.nin)){
+      if(r&&F.filter(k=>k!=="end").every(k=>typeof r[k]==="string"&&rules[k](r[k])===true)&&(!r.end||rules.end(r.end)===true)&&!have.has(r.nin)){
         have.add(r.nin);
-        add.push({name:r.name,nin:r.nin,anem:r.anem,tel:r.tel,ccp:r.ccp,called:r.called===true});
+        add.push({name:r.name,nin:r.nin,anem:r.anem,tel:r.tel,ccp:r.ccp,end:r.end||"",alert:r.alert===true,called:r.called===true});
       }
     }
     if(add.length) await store.addMany(add);
@@ -227,7 +240,54 @@ $("file").onchange=async e=>{
     closeBk();
   }catch(_){ alert("الملف غير صالح"); }
 };
-store.subscribe(rows=>{ data=rows; render(); });
+
+// ===== التنبيهات قبل الانتهاء =====
+const LN=()=>window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.LocalNotifications;
+const nid=s=>{ let h=7; for(const c of String(s)) h=(h*31+c.charCodeAt(0))|0; return Math.abs(h)%2000000000+1; };
+async function askPerm(){
+  const L=LN(); if(!L) return false;
+  try{
+    let p=await L.checkPermissions();
+    if(p.display==="prompt"||p.display==="prompt-with-rationale") p=await L.requestPermissions();
+    return p.display==="granted";
+  }catch(e){ return false; }
+}
+let syncing=false, again=false;
+async function syncNotifs(){
+  const L=LN(); if(!L) return;
+  if(syncing){ again=true; return; }
+  syncing=true;
+  try{
+    try{ await L.createChannel({id:"expiry",name:"تنبيهات الانتهاء",importance:4}); }catch(e){}
+    const pend=await L.getPending();
+    if(pend.notifications.length) await L.cancel({notifications:pend.notifications.map(n=>({id:n.id}))});
+    const list=store.all().filter(r=>r.alert&&/^\d{4}-\d{2}-\d{2}$/.test(r.end||""));
+    if(!list.length) return;
+    if(!(await askPerm())) return;
+    const now=Date.now(), notes=[], ups=[];
+    for(const r of list){
+      const [y,m,d]=r.end.split("-").map(Number);
+      const endAt=new Date(y,m-1,d,23,59,59).getTime();
+      if(endAt<now) continue;
+      const at=new Date(y,m-1,d-20,9,0,0), iso=at.toISOString();
+      if(at.getTime()>now){
+        notes.push({id:nid(r.id),title:"تنبيه انتهاء",body:r.name+" — ينتهي بتاريخ "+r.end+" (بعد 20 يومًا)",schedule:{at,allowWhileIdle:true},channelId:"expiry"});
+        if(r.sched!==iso) ups.push([r.id,{sched:iso,warned:false}]);
+      }else if(!r.warned){
+        if(r.sched===iso){ ups.push([r.id,{warned:true}]); }
+        else{
+          const days=Math.max(1,Math.ceil((endAt-now)/86400000));
+          notes.push({id:nid(r.id),title:"تنبيه انتهاء",body:r.name+" — ينتهي بعد "+days+" يوم ("+r.end+")",channelId:"expiry"});
+          ups.push([r.id,{warned:true}]);
+        }
+      }
+    }
+    if(notes.length) await L.schedule({notifications:notes});
+    for(const [id,p] of ups) await store.update(id,p);
+  }catch(e){}
+  finally{ syncing=false; if(again){ again=false; syncNotifs(); } }
+}
+store.subscribe(rows=>{ data=rows; render(); syncNotifs(); });
 </script>
 </body>
 </html>
