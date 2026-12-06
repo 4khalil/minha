@@ -20,6 +20,7 @@ jobs:
       - run: npx cap add android
       - run: |
           sed -i 's#<application#<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application#' android/app/src/main/AndroidManifest.xml
+      - run: sed -i 's/minSdkVersion = 22/minSdkVersion = 23/' android/variables.gradle
       - run: npx cap sync android
       - run: chmod +x gradlew && ./gradlew assembleDebug
         working-directory: android
