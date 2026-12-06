@@ -22,6 +22,15 @@ jobs:
           sed -i 's#<application#<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application#' android/app/src/main/AndroidManifest.xml
       - run: sed -i 's/minSdkVersion = 22/minSdkVersion = 23/' android/variables.gradle
       - run: npx cap sync android
+      - name: Add widget
+        run: |
+          D=android/app/src/main
+          mkdir -p $D/res/layout $D/res/drawable $D/res/xml
+          cp native/*.java $D/java/com/example/clients/
+          cp native/debt_widget.xml $D/res/layout/
+          cp native/widget_bg.xml $D/res/drawable/
+          cp native/debt_widget_info.xml $D/res/xml/
+          python3 -c "p='$D/AndroidManifest.xml';s=open(p).read();s=s.replace('</application>',open('native/receiver.xml').read()+'</application>',1);open(p,'w').write(s)"
       - run: chmod +x gradlew && ./gradlew assembleDebug
         working-directory: android
       - uses: actions/upload-artifact@v4
