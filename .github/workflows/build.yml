@@ -22,6 +22,9 @@ jobs:
           sed -i 's#<application#<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application#' android/app/src/main/AndroidManifest.xml
       - run: sed -i 's/minSdkVersion = 22/minSdkVersion = 23/' android/variables.gradle
       - run: npx cap sync android
+      - name: Add AdMob app id
+        run: |
+          python3 -c "p='android/app/src/main/AndroidManifest.xml';s=open(p).read();s=s.replace('</application>','<meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"ca-app-pub-0723586826159605~5972546126\" /></application>',1);open(p,'w').write(s)"
       - name: Add widget
         run: |
           D=android/app/src/main
