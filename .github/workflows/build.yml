@@ -22,6 +22,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - run: npm install
+      - run: cp node_modules/@capacitor/core/dist/capacitor.js www/capacitor.js
       - run: npx cap add android
       - run: |
           sed -i 's#<application#<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application#' android/app/src/main/AndroidManifest.xml
@@ -36,6 +37,7 @@ jobs:
           cp native/*.java $D/java/com/example/clients/
           cp native/debt_widget.xml $D/res/layout/
           cp native/widget_bg.xml $D/res/drawable/
+          cp -r native/icon/res/* $D/res/
           cp native/debt_widget_info.xml $D/res/xml/
           python3 -c "p='$D/AndroidManifest.xml';s=open(p).read();s=s.replace('</application>',open('native/receiver.xml').read()+'</application>',1);open(p,'w').write(s)"
       - name: Set version code
