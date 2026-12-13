@@ -89,7 +89,7 @@ const iso=ts=>new Date(ts-new Date().getTimezoneOffset()*6e4).toISOString().slic
 const last=c=>c.tx.length?Math.max(...c.tx.map(t=>t.ts)):c.at;
 const od=c=>c.due&&bal(c)>0&&c.due<iso(Date.now());
 const lg=t=>{D.log.unshift({ts:Date.now(),t});D.log.length=Math.min(D.log.length,200)};
-const PN=["Filesystem","Share","LocalNotifications","AdMob","BiometricAuth","WidgetBridge","App"];let _P=null;
+const PN=["Filesystem","Share","LocalNotifications","AdMob","BiometricAuthNative","WidgetBridge","App"];let _P=null;
 const P=()=>{if(_P)return _P;const C=window.Capacitor;if(!C||!C.registerPlugin||!C.PluginHeaders)return{};_P={};for(const n of PN)if(C.PluginHeaders.some(h=>h.name===n))try{_P[n]=C.registerPlugin(n)}catch(e){}return _P};
 const cur=()=>D.clients.find(c=>c.id===CID);
 const hid=s=>{let h=7;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)%2e9+1};
@@ -115,7 +115,7 @@ else if(LM==="off"){if(await sha(v)===D.set.pin){D.set.pin="";D.set.bio=false;sa
 else if(LM==="s1"){LN=v;LM="s2";lockUI()}
 else if(v===LN){D.set.pin=await sha(v);save();$("#lk").classList.remove("on");LM="enter";render()}else{LM="s1";lockUI("غير متطابق، أعد المحاولة")}}
 const showLock=()=>{LM="enter";LB="";lockUI();bio()};
-async function bio(){const B=P().BiometricAuth;if(!B||!D.set.bio||!D.set.pin)return;try{await B.authenticate({reason:"فتح دفتر الديون",cancelTitle:"استخدام الرمز",allowDeviceCredential:false,androidTitle:"دفتر الديون",androidSubtitle:"تأكيد الهوية بالبصمة"});$("#lk").classList.remove("on")}catch(e){}}
+async function bio(){const B=P().BiometricAuthNative;if(!B||!D.set.bio||!D.set.pin)return;try{await B.internalAuthenticate({reason:"فتح دفتر الديون",cancelTitle:"استخدام الرمز",allowDeviceCredential:false,androidTitle:"دفتر الديون",androidSubtitle:"تأكيد الهوية بالبصمة"});$("#lk").classList.remove("on")}catch(e){}}
 function wdg(){const W=P().WidgetBridge;if(!W)return;const pos=D.clients.map(bal).filter(b=>b>0);W.update({total:grp(D.clients.map(c=>[cc(c),bal(c)])),overdue:String(D.clients.filter(od).length),clients:String(D.clients.length)}).catch(()=>{})}
 function stmtPages(c){const fr=D.set.lang==="fr",W=1190,H=1684,rows=c.tx.slice().sort((a,b)=>a.ts-b.ts);let r=0;const L=rows.map(t=>{r+=t.type==="debt"?t.amt:-t.amt;return[dt(t.ts),T(t.type==="pay"?"تسديد":"دين"),num(t.amt),num(r),t.note||""]}),per=26,pg=[],n=Math.max(1,Math.ceil(L.length/per));
 for(let i=0;i<n;i++){const cv=document.createElement("canvas");cv.width=W;cv.height=H;const x=cv.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,W,H);x.direction=fr?"ltr":"rtl";x.textAlign=fr?"left":"right";x.fillStyle="#111";x.font="bold 44px sans-serif";x.fillText(T("كشف حساب")+": "+c.name,(fr?80:W-80),110);x.font="28px sans-serif";x.fillStyle="#555";x.fillText(T("التاريخ")+": "+dt(Date.now())+(c.phone?"   "+T("الهاتف")+": "+c.phone:""),(fr?80:W-80),165);
@@ -280,7 +280,7 @@ case"pin":if(D.set.pin)M(`<h2>🔒 قفل التطبيق</h2><button class="mi" 
 case"pinn":X();LM="s1";LB="";lockUI();break;
 case"lockt":LM=D.set.pin?"off":"s1";LB="";lockUI();break;
 case"bio":bio();break;
-case"bio1":{const B=P().BiometricAuth;if(D.set.bio){D.set.bio=false;save();render();break}if(!B)return alert("البصمة متاحة في تطبيق الهاتف فقط");B.checkBiometry().then(async r=>{if(!r.isAvailable)return alert("لا توجد بصمة مسجّلة في هذا الهاتف، أضفها من إعدادات الهاتف أولًا");try{await B.authenticate({reason:"تأكيد تفعيل البصمة",cancelTitle:"إلغاء",allowDeviceCredential:false});D.set.bio=true;save();render()}catch(e){}}).catch(()=>alert("تعذر فحص البصمة"));break}case"pind":D.set.pin="";save();X();render();break;
+case"bio1":{const B=P().BiometricAuthNative;if(D.set.bio){D.set.bio=false;save();render();break}if(!B)return alert("البصمة متاحة في تطبيق الهاتف فقط");B.checkBiometry().then(async r=>{if(!r.isAvailable)return alert("لا توجد بصمة مسجّلة في هذا الهاتف، أضفها من إعدادات الهاتف أولًا");try{await B.internalAuthenticate({reason:"تأكيد تفعيل البصمة",cancelTitle:"إلغاء",allowDeviceCredential:false});D.set.bio=true;save();render()}catch(e){}}).catch(()=>alert("تعذر فحص البصمة"));break}case"pind":D.set.pin="";save();X();render();break;
 case"cats":M(`<h2>🏷 التصنيفات</h2><div class="mu">افصل بينها بفاصلة</div><div class="f"><input id="cv" value="${esc((D.set.cats||[]).join("، "))}"></div><button class="bt pr" style="width:100%" data-a="catss">حفظ</button>${CL}`);break;
 case"catss":D.set.cats=$("#cv").value.split(/[,،]/).map(x=>x.trim()).filter(Boolean);if(CT&&!D.set.cats.includes(CT))CT="";save();X();render();break;
 case"abk":if(!P().Filesystem)return alert("متاحة في تطبيق الهاتف فقط");D.set.ab=0;autoBk().then(()=>{X();render()});break;
