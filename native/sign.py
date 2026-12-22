@@ -12,6 +12,11 @@ new = '''    signingConfigs {
     buildTypes {
         release {
             signingConfig signingConfigs.release
+            ndk {
+                debugSymbolLevel 'FULL'
+            }
 '''
 assert old in s, "buildTypes block not found"
-open(p, 'w').write(s.replace(old, new, 1))
+s = s.replace(old, new, 1)
+s = s.replace('minifyEnabled false', 'minifyEnabled true', 1)
+open(p, 'w').write(s)
