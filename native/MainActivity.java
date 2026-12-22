@@ -1,4 +1,4 @@
-package dzforma.credits;
+package com.dzforma.deyoon;
 
 import android.os.Bundle;
 import com.getcapacitor.BridgeActivity;

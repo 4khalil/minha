@@ -34,8 +34,8 @@ jobs:
         run: |
           D=android/app/src/main
           mkdir -p $D/res/layout $D/res/drawable $D/res/xml
-          mkdir -p $D/java/dzforma/credits
-          cp native/*.java $D/java/dzforma/credits/
+          mkdir -p $D/java/com/dzforma/deyoon
+          cp native/*.java $D/java/com/dzforma/deyoon/
           cp native/debt_widget.xml $D/res/layout/
           cp native/widget_bg.xml $D/res/drawable/
           cp -r native/icon/res/* $D/res/

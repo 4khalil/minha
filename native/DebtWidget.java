@@ -1,4 +1,4 @@
-package dzforma.credits;
+package com.dzforma.deyoon;
 
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
