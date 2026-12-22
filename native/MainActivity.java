@@ -1,4 +1,4 @@
-package com.example.clients;
+package dzforma.credits;
 
 import android.os.Bundle;
 import com.getcapacitor.BridgeActivity;

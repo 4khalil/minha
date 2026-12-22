@@ -1,4 +1,4 @@
-package com.example.clients;
+package dzforma.credits;
 
 import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
