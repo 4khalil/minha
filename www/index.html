@@ -132,7 +132,7 @@ const xr=len,T=3+N*3;add("xref\n0 "+T+"\n0000000000 65535 f \n");for(let k=1;k<T
 const out=new Uint8Array(len);let p=0;parts.forEach(b=>{out.set(b,p);p+=b.length});return out}
 async function pdfShare(c){try{const u=mkPdf(stmtPages(c)),name="statement-"+c.id+".pdf";let bin="";for(let i=0;i<u.length;i+=8192)bin+=String.fromCharCode.apply(null,u.subarray(i,i+8192));const b64=btoa(bin),p=P();
 if(p.Filesystem&&p.Share){const r=await p.Filesystem.writeFile({path:name,data:b64,directory:"CACHE"});await p.Share.share({title:name,files:[r.uri]})}else{const a=document.createElement("a");a.href="data:application/pdf;base64,"+b64;a.download=name;document.body.appendChild(a);a.click();a.remove()}}catch(e){if(!/cancel/i.test(e&&e.message||""))alert("تعذر إنشاء ملف PDF")}}
-const AD="ca-app-pub-0723586826159605/4062668273",ADT="ca-app-pub-3940256099942544/6300978111",AAPP="ca-app-pub-0723586826159605~5972546126";let ADI=false;
+const AD="ca-app-pub-0723586826159605/9046035639",ADT="ca-app-pub-3940256099942544/6300978111",AAPP="ca-app-pub-0723586826159605~5972546126";let ADI=false;
 async function ads(){const A=P().AdMob;if(!A)return;try{if(!ADI){await A.initialize({initializeForTesting:false});try{const i=await A.requestConsentInfo();if(i.isConsentFormAvailable&&i.status==="REQUIRED")await A.showConsentForm()}catch(e){}
 A.addListener("bannerAdSizeChanged",z=>document.documentElement.style.setProperty("--ad",z.height+"px"));ADI=true}
 try{await A.removeBanner()}catch(e){}
